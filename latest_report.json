@@ -1,323 +1,98 @@
 {
-  "weekLabel": "2026-11-30 ~ 2026-12-06",
-  "updatedAt": "2026-12-02 14:50 KST",
-  "modelUsed": "gemini-3.5-flash-lite",
-  "heroHeadline": "미국 11월 고용보고서와 연말 소비 지표에 쏠리는 시선",
-  "heroSummary": "이번 주는 연준의 금리 경로를 판가름할 미국 11월 고용보고서와 ISM 제조업·서비스업 PMI가 핵심 이벤트입니다. 완만한 고용 둔화와 인플레이션 안정세가 공존하는 골디락스 기대감과 고금리 장기화 리스크가 줄다리기를 벌일 전망입니다.",
-  "kospiSummary": "미국 연말 소비 지표 호조의 수혜를 받는 대형 IT 및 수출주의 반등 모멘텀을 주시하되, 환율 변동성에 따른 외국인 수급의 탄력적 대응이 필요합니다.",
-  "usEtfSummary": "연말 소비 시즌 기대감 반영 섹터 중심의 비중을 유지하고, 환율 레벨을 고려하여 단기 변동성 방어를 위해 환헤지형과 환노출형의 분할 접근이 유효합니다.",
+  "weekLabel": "2026-12-07 ~ 2026-12-13",
+  "updatedAt": "2026-12-07 13:14 KST",
+  "modelUsed": "gemini-3.8-flash",
+  "heroHeadline": "12월 FOMC 금리 결정 및 미 11월 CPI 발표, 연말 산타랠리 향방 가를 분수령",
+  "heroSummary": "이번 주는 미국의 11월 소비자물가지수(CPI)와 올해 마지막 연방공개시장위원회(FOMC) 정례회의가 겹친 매크로 슈퍼위크입니다. 인플레이션 둔화 경로 지속 여부와 점도표상 2027년 기준금리 인하 폭에 대한 연준의 스탠스가 글로벌 위험자산의 단기 추세를 결정지을 전망입니다.",
+  "kospiSummary": "매크로 빅이벤트 전까지 관망세가 우세한 가운데, 원/달러 환율 변동성에 따른 외국인 수급 중심의 지수 방어 및 밸류에이션 매력도가 높은 대형 반도체 중심의 선별적 대응이 유효합니다.",
+  "usEtfSummary": "금리 인하 속도 조절 가능성에 대비해 장기채 ETF 비중 조절이 필요하며, 나스닥100 및 S&P500 환노출형 ETF를 통한 달러 완충 효과를 활용하는 전략이 추천됩니다.",
   "events": [
     {
       "id": "event-1",
-      "dayLabel": "11/30 (월) 23:45 KST",
-      "shortName": "11/30 미 시카고 PMI",
+      "dayLabel": "12/09 (수) 22:30 KST",
+      "shortName": "11월 미 CPI",
       "country": "US",
       "countryBadge": "🇺🇸 미국",
-      "title": "미국 11월 시카고 PMI",
-      "importance": 2,
-      "previous": "43.2",
-      "consensus": "45.0",
-      "ibForecast": "제조업 경기 위축 국면은 지속되나 속도 조절이 이루어질 것으로 전망됨.",
-      "sourceTitle": "Goldman Sachs",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOdFZaLTVKQkRnT1hDejhCbTVSeGRGczRtMVN6TTBFSjlwNGpLUy1tZy1jNC1PbkZUMXVkR2hhakp6OG1PbHV5TWFjX2tGWFp6Vnp6Zk5HVmZCNmxhX1pJUzVfWU1OYnhlbmU3JjJtX05PcDJiYVJrS09HWGQ5bjdvUWpSa09qcVJlRFVxN0xXWUs5eXVFNm1YWlVTNTZ1VlR3WXgzZkdwTm9qUQ?oc=5",
-      "secondSourceTitle": "",
-      "secondSourceUrl": "",
-      "watchPoint": "제조업 위축세의 완화 속도와 신규 수주 지표의 방향성 확인",
+      "title": "미국 11월 소비자물가지수 (CPI)",
+      "importance": 5,
+      "previous": "전년 대비 2.6%",
+      "consensus": "전년 대비 2.7%",
+      "ibForecast": "주요 IB들은 주거비 둔화세가 이어지겠으나 중고차 및 서비스 물가의 하방 경직성으로 인해 헤드라인 CPI가 소폭 반등할 것으로 전망하고 있습니다.",
+      "sourceTitle": "미국 노동통계국(BLS)",
+      "sourceUrl": "https://www.bls.gov/cpi/",
+      "secondSourceTitle": "블룸버그 경제 캘린더",
+      "secondSourceUrl": "https://www.bloomberg.com/markets/economic-calendar",
+      "watchPoint": "에너지와 식료품을 제외한 근원 CPI(Core CPI)의 전월 대비 상승률이 0.3%를 하회하는지 여부",
       "scenarios": {
         "beat": {
-          "headline": "예상치 상회 시 제조업 경기 회복 기대감 부각",
-          "ratesFx": "국채 금리 소폭 상승 압력 및 달러화 강세",
-          "kospiImpact": "경기 민감주 및 수출주 중심으로 긍정적 영향",
-          "usEtfImpact": "산업재 및 경기소비재 ETF 중심으로 수혜",
+          "headline": "물가 재반등으로 긴축 완화 기대감 축소 및 매파적 우려 확대",
+          "ratesFx": "미 국채 10년물 금리 급등, 달러 강세로 원/달러 환율 1,420원 돌파 시도",
+          "kospiImpact": "외국인 현·선물 매도 출회로 지수 2,400선 지지력 테스트 및 성장주 전반 약세",
+          "usEtfImpact": "미국 장기채 ETF(TLT 등) 급락, 환노출 지수 ETF는 달러 강세로 지수 하락 일부 방어",
           "scores": [
-            -0.5,
+            -1.2,
+            -1.8,
+            1.4,
             -0.8,
-            0.6,
-            0.4,
-            -0.3
+            -1.5
           ]
         },
         "miss": {
-          "headline": "예상치 하회 시 경기 둔화 우려 재부각",
-          "ratesFx": "국채 금리 하락 및 달러화 약세 압력",
-          "kospiImpact": "국내 증시 상단 제한 및 방어주 선호",
-          "usEtfImpact": "안전자산 및 유틸리티 섹터 선호",
+          "headline": "디스인플레이션 추세 확인으로 연준의 완화적 기조 강화 기대",
+          "ratesFx": "미 국채 금리 하락, 달러화 약세로 원/달러 환율 1,380원대 하향 안정화",
+          "kospiImpact": "외국인 순매수 유입 전환 및 반도체·2차전지 등 금리 민감 대형 기술주 반등",
+          "usEtfImpact": "나스닥100(QQQ) 및 장기채 ETF 동반 상승, 환헤지형 ETF의 상대적 우수 성과 기대",
           "scores": [
-            0.6,
-            0.7,
-            -0.4,
-            -0.2,
-            0.5
+            1.4,
+            1.6,
+            -1.0,
+            1.2,
+            1.7
           ]
         }
       }
     },
     {
       "id": "event-2",
-      "dayLabel": "12/01 (화) 18:00 KST",
-      "shortName": "12/01 유로존 11월 CPI",
-      "country": "US",
-      "countryBadge": "🇪🇺 유로존/글로벌",
-      "title": "유로존 11월 소비자물가지수(CPI, 예비치)",
-      "importance": 3,
-      "previous": "2.0%",
-      "consensus": "2.1%",
-      "ibForecast": "에너지 가격 기저효과 소멸로 완만한 반등이 예상됨.",
-      "sourceTitle": "Goldman Sachs",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPWmtOcVQ4bUhwWmtUaWszR0t6eGIzQnR2cmRBVTdWTU0yeGE1bVRLWVFoLTJQMFllUDQ3VUJpNU5Oa1JkYzhkcF9fWk1udm9hTzA2dEZvYzBhSFNFQVVVQUdoakZPYnZSaDM1Mm8wUGJ2dTZzVkJOX0xFOGFoRkFHRXAyQ2U1QUFDT1hzS2RSc3RjMV9rYmh4T0MtOV8taV9wRGdoZ21tNnc0Zw?oc=5",
-      "secondSourceTitle": "",
-      "secondSourceUrl": "",
-      "watchPoint": "근원 물가의 지속적인 하향 안정 여부",
-      "scenarios": {
-        "beat": {
-          "headline": "물가 반등 폭이 예상을 웃돌 경우",
-          "ratesFx": "유로화 약세 및 달러화 상대적 강세",
-          "kospiImpact": "글로벌 긴축 우려로 외국인 수급에 부담",
-          "usEtfImpact": "유럽 관련 ETF 약세 및 달러 인덱스 상승",
-          "scores": [
-            -0.8,
-            -1.0,
-            -0.5,
-            -0.6,
-            -0.9
-          ]
-        },
-        "miss": {
-          "headline": "물가 상승세가 둔화될 경우",
-          "ratesFx": "유로화 강세 및 글로벌 금리 하향 안정",
-          "kospiImpact": "글로벌 유동성 개선 기대감 유입",
-          "usEtfImpact": "글로벌 주식형 ETF 및 유로존 ETF 반등",
-          "scores": [
-            0.7,
-            0.8,
-            0.6,
-            0.5,
-            0.8
-          ]
-        }
-      }
-    },
-    {
-      "id": "event-3",
-      "dayLabel": "12/01 (화) 23:00 KST",
-      "shortName": "12/01 미 ISM 제조업",
+      "dayLabel": "12/11 (목) 04:00 KST",
+      "shortName": "12월 FOMC 회의",
       "country": "US",
       "countryBadge": "🇺🇸 미국",
-      "title": "미국 11월 ISM 제조업 PMI",
-      "importance": 3,
-      "previous": "46.5",
-      "consensus": "47.8",
-      "ibForecast": "기준선 50을 하회하는 위축 국면은 지속되나 전월 대비 개선이 기대됨.",
-      "sourceTitle": "CNBC",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1LV0lxTE41NmNVYW15ZTE3dndjYy1YUFdVYm5uNkFiWWE5NU53ZVEwc3RuR0cxdFNqWXdVX3lTYUVOYXFlaGVGUnJvU3Y5QTFpdU8yWWdxTnVGMVh1TVFfMlM0WndyTmpjcW5HTGlaZWc4dVE?oc=5",
-      "secondSourceTitle": "",
-      "secondSourceUrl": "",
-      "watchPoint": "기준선 회복 여부 및 세부 고용·가격 지수",
-      "scenarios": {
-        "beat": {
-          "headline": "예상 상회 시 제조업 업황 바닥 통과 기대",
-          "ratesFx": "국채 금리 상승 및 달러화 소폭 강세",
-          "kospiImpact": "소부장 및 경기민감 대형주에 긍정적",
-          "usEtfImpact": "산업재 및 소재 섹터 ETF 강세",
-          "scores": [
-            -0.6,
-            -0.9,
-            0.8,
-            0.5,
-            -0.4
-          ]
-        },
-        "miss": {
-          "headline": "예상 하회 시 제조업 부진 장기화 우려",
-          "ratesFx": "국채 금리 하락 및 금리 인하 기대 강화",
-          "kospiImpact": "경기 방어주 중심의 선별적 접근 필요",
-          "usEtfImpact": "기술주 및 성장주 ETF로 자금 유입",
-          "scores": [
-            0.8,
-            1.0,
-            -0.3,
-            0.4,
-            0.9
-          ]
-        }
-      }
-    },
-    {
-      "id": "event-4",
-      "dayLabel": "12/02 (수) 10:00 KST",
-      "shortName": "12/02 한국 11월 CPI",
-      "country": "KR",
-      "countryBadge": "🇰🇷 한국",
-      "title": "한국 11월 소비자물가동향 (CPI)",
-      "importance": 3,
-      "previous": "1.3%",
-      "consensus": "1.4%",
-      "ibForecast": "한국은행의 물가 안정목표치 안착 여부를 확인할 수 있는 중요 지표.",
-      "sourceTitle": "산경투데이",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMicEFVX3lxTE92UjRPdmJjU2pia2MxbW8zUEFqcGJMNDdfcEZtdlVVcUxCdXVnOU9nWC1feVJyQnJZVWRuTGhjZjB0QUpuNTltQ2RUeXVUMGhVNmFreGJqdVlEbkI4bVVMTFdoTzNtazlIT3NSUVVqWG3SAXRBVV95cUxPLXF0VWFNODA4Q0c1TzNvaFlUQjktcTROd290cC0xN2l1TnpGaFROQ2J6dTk5YnlNME1BTUFOQ2pPS3VVMGNiWE9nZzhqMVdkMVN2N2ZhOGtTaWhGS2NJdTZPN0o0M0tfQzZfY1I1VGxLLXNaNg?oc=5",
-      "secondSourceTitle": "",
-      "secondSourceUrl": "",
-      "watchPoint": "근원물가 안정세 지속 여부 및 체감 물가 동향",
-      "scenarios": {
-        "beat": {
-          "headline": "물가 상승률이 예상치를 웃돌 경우",
-          "ratesFx": "국내 채권금리 상승 및 원화 약세 압력",
-          "kospiImpact": "국내 통화정책 긴축 우려로 증시 부담",
-          "usEtfImpact": "국내 주식형 ETF 단기 조정",
-          "scores": [
-            -0.7,
-            -1.1,
-            -1.0,
-            -0.4,
-            -0.8
-          ]
-        },
-        "miss": {
-          "headline": "물가 안정세가 이어질 경우",
-          "ratesFx": "국내 채권금리 하락 및 원화 안정",
-          "kospiImpact": "금리 부담 완화로 내수주 및 성장주 반등",
-          "usEtfImpact": "국내 증시 추종 ETF 반등 모멘텀",
-          "scores": [
-            0.6,
-            0.8,
-            0.9,
-            0.3,
-            0.7
-          ]
-        }
-      }
-    },
-    {
-      "id": "event-5",
-      "dayLabel": "12/02 (수) 22:15 KST",
-      "shortName": "12/02 미 ADP 민간고용",
-      "country": "US",
-      "countryBadge": "🇺🇸 미국",
-      "title": "미국 11월 ADP 민간고용 보고서",
-      "importance": 3,
-      "previous": "23.3만",
-      "consensus": "19.5만건",
-      "ibForecast": "고용 증가세의 점진적 정상화 과정을 시사할 것으로 예상됨.",
-      "sourceTitle": "Goldman Sachs",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOdFZaLTVKQkRnT1hDejhCbTVSeGRGczRtMVN6TTBFSjlwNGpLUy1tZy1jNC1PbkZUMXVkR2hhakp6OG1PbHV5TWFjX2tGWFp6Vnp6Zk5HVmZCNmxhX1pJUzVfWU1OYnhlbmU3JjJtX05PcDJiYVJrS09HWGQ5bjdvUWpSa09qcVJlRFVxN0xXWUs5eXVFNm1YWlVTNTZ1VlR3WXgzZkdwTm9qUQ?oc=5",
-      "secondSourceTitle": "",
-      "secondSourceUrl": "",
-      "watchPoint": "비농업 고용보고서의 선행 지표로서의 신뢰도",
-      "scenarios": {
-        "beat": {
-          "headline": "고용 증가세가 예상외로 견조할 경우",
-          "ratesFx": "국채 금리 상승 및 달러화 강세",
-          "kospiImpact": "금리 인하 기대 후퇴로 외국인 수급 일시적 둔화",
-          "usEtfImpact": "금융주 방어, 성장주 조정",
-          "scores": [
-            -0.7,
-            -1.0,
-            -0.6,
-            -0.5,
-            -0.9
-          ]
-        },
-        "miss": {
-          "headline": "고용 둔화세가 뚜렷하게 나타날 경우",
-          "ratesFx": "국채 금리 하락 및 달러화 약세",
-          "kospiImpact": "유동성 장세 기대감으로 IT/성장주 반등",
-          "usEtfImpact": "나스닥 및 기술주 중심 ETF 강세",
-          "scores": [
-            0.8,
-            1.1,
-            0.7,
-            0.6,
-            1.0
-          ]
-        }
-      }
-    },
-    {
-      "id": "event-6",
-      "dayLabel": "12/03 (목) 23:00 KST",
-      "shortName": "12/03 미 ISM 서비스업",
-      "country": "US",
-      "countryBadge": "🇺🇸 미국",
-      "title": "미국 11월 ISM 비제조업(서비스업) PMI",
-      "importance": 3,
-      "previous": "56.0",
-      "consensus": "55.5",
-      "ibForecast": "서비스업 중심의 견조한 내수 소비가 지속되고 있음을 뒷받침할 전망.",
-      "sourceTitle": "KLSE Screener",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOanhtbzA1d2c3ZkgzUHhQcVVhOEVMazlubFI0U0YzVDlrR2lDMmpmTzc5cmJVZjBZRVFMVnkzTWh4SzlrclFuS2VvUWpWb0UyMkVlSXM3NmRhckRhRFhWRVZyRUp0TFdBLWl2aXYxRVRaVUtqQ0xzWkxyRWNjNjMwajdhWU5XSzRrSjZJTU5VWlozM2twaTZDRTZwdXlzN0p5N0VDOUhDSTJGOTEwc1RuYWhoaHotelVHM1RIQg?oc=5",
-      "secondSourceTitle": "",
-      "secondSourceUrl": "",
-      "watchPoint": "서비스업 고용 지수와 신규 수주 지수의 건전성",
-      "scenarios": {
-        "beat": {
-          "headline": "서비스업 업황이 예상보다 강할 경우",
-          "ratesFx": "국채 금리 상승 및 강달러 기조 유지",
-          "kospiImpact": "글로벌 수요 기대감으로 수출 대형주 지지",
-          "usEtfImpact": "임의소비재 및 커뮤니케이션 서비스 ETF 강세",
-          "scores": [
-            -0.5,
-            -0.7,
-            0.5,
-            0.4,
-            -0.4
-          ]
-        },
-        "miss": {
-          "headline": "서비스업 내수 둔화 시그널 발생 시",
-          "ratesFx": "국채 금리 급락 및 금리 인하 기대 부각",
-          "kospiImpact": "경기 침체 우려와 유동성 기대가 혼조세",
-          "usEtfImpact": "성장주 중심 반등, 경기방어주 상대적 우위",
-          "scores": [
-            0.7,
-            0.9,
-            -0.2,
-            0.3,
-            0.8
-          ]
-        }
-      }
-    },
-    {
-      "id": "event-7",
-      "dayLabel": "12/04 (금) 22:30 KST",
-      "shortName": "11월 비농업 고용보고서",
-      "country": "US",
-      "countryBadge": "🇺🇸 미국",
-      "title": "미국 11월 고용보고서 (Nonfarm Payrolls)",
+      "title": "연방공개시장위원회(FOMC) 기준금리 결정 및 경제전망(점도표) 발표",
       "importance": 5,
-      "previous": "1.2만",
-      "consensus": "18.5만건",
-      "ibForecast": "파업 및 허리케인 기저효과 소멸 후 실질 노동시장 체력을 측정하는 결정적 지표.",
-      "sourceTitle": "JPMorgan",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQQWxOcHotbmtwS1FsYWZacGppZW9FQkRlbkQ5QlFhR2RtNzNTQlIyNG43OENfZ3Y5Qi1rSlo5Ni1ZR0tMbFlBdnlPWXc4RFN6aTI0NHZXeU5pZ01JaUZqQzdYT1RNWlhMUnBsNHhNMjBjR3QydDEyMVpCcmlMSmhqamJSNnZhMUd2WGlYOUdwVUdJeEpHd2RYYWdXWXR2OWljc0hqQ0RrcUFmaTRfTXRxN1NqQjk3WENlb1E?oc=5",
-      "secondSourceTitle": "Goldman Sachs",
-      "secondSourceUrl": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOdFZaLTVKQkRnT1hDejhCbTVSeGRGczRtMVN6TTBFSjlwNGpLUy1tZy1jNC1PbkZUMXVkR2hhakp6OG1PbHV5TWFjX2tGWFp6Vnp6Zk5HVmZCNmxhX1pJUzVfWU1OYnhlbmU3JjJtX05PcDJiYVJrS09HWGQ5bjdvUWpSa09qcVJlRFVxN0xXWUs5eXVFNm1YWlVTNTZ1VlR3WXgzZkdwTm9qUQ?oc=5",
-      "watchPoint": "헤드라인 취업자 수 및 시간당 평균임금 상승률",
+      "previous": "4.75%",
+      "consensus": "4.50% (25bp 인하)",
+      "ibForecast": "25bp 추가 인하가 유력시되나, 파월 의장의 기자회견 톤과 새롭게 제시될 2027년 점도표상의 최종 금리 수준이 매파적일 가능성을 경계하고 있습니다.",
+      "sourceTitle": "미 연방준비제도(FRB)",
+      "sourceUrl": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+      "secondSourceTitle": "CME FedWatch",
+      "secondSourceUrl": "https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html",
+      "watchPoint": "점도표 내 2027년 금리 인하 횟수 전망 축소 여부 및 제롬 파월 의장의 중립금리 관련 발언",
       "scenarios": {
         "beat": {
-          "headline": "예상치 상회 및 견조한 고용 시 매파적 반응",
-          "ratesFx": "미 국채 금리 급등 및 달러화 강세, 원/달러 환율 상승",
-          "kospiImpact": "외국인 순매도 전환 가능성 및 고금리 장기화 우려로 내수·금융주 부진",
-          "usEtfImpact": "S&P500·나스닥 조정 압력, 환노출형 ETF는 환율 상승으로 원화 환산 가격 방어",
+          "headline": "매파적 인하 또는 동결, 향후 속도 조절 공식화",
+          "ratesFx": "국채 금리 전 구간 상승, 원/달러 환율 상승 압력 재차 가중",
+          "kospiImpact": "신흥국 증시 자금 유출 우려로 KOSPI 대형주 중심 조정 압력 심화",
+          "usEtfImpact": "배당 가치주 ETF 및 초단기 금리형 ETF로의 도피성 자금 이동 가능성",
           "scores": [
-            -1.2,
             -1.5,
-            -0.8,
-            -0.9,
-            -1.3
+            -2.0,
+            1.6,
+            -1.0,
+            -1.8
           ]
         },
         "miss": {
-          "headline": "예상치 하회 및 고용 급랭 시 비둘기파적 반응",
-          "ratesFx": "국채 금리 급락, 연준 피벗 기대 강화로 달러화 약세, 원/달러 환율 하락",
-          "kospiImpact": "글로벌 유동성 개선 기대감으로 대형주 중심 외국인 수급 유입 환경 조성",
-          "usEtfImpact": "나스닥100 등 성장주 ETF 강세, 단 환노출형은 환차손 발생 가능성으로 환헤지형이 유리",
+          "headline": "25bp 인하 단행 및 점진적 금리 정상화 지속 의지 표명",
+          "ratesFx": "미 국채 금리 안정세, 달러 인덱스 104선 하회하며 원화 강세 전환",
+          "kospiImpact": "연말 산타랠리 기대감 점화되며 시총 상위 IT 및 성장주 중심의 지수 반등",
+          "usEtfImpact": "성장주 중심 ETF(QQQ, SMH) 강력한 랠리, 환헤지형 ETF 매력 부각",
           "scores": [
-            1.3,
-            1.6,
-            1.0,
-            1.2,
-            1.5
+            1.5,
+            1.8,
+            -1.2,
+            1.5,
+            1.9
           ]
         }
       }
@@ -329,49 +104,49 @@
       "key": "KOSPI",
       "label": "🇰🇷 KOSPI",
       "yahooSymbol": "^KS11",
-      "priceText": "5,361.30",
-      "changePct": 1.45,
-      "subText": "전일 5,284.58"
+      "priceText": "5,273.25",
+      "changePct": 0.6,
+      "subText": "전일 5,241.55"
     },
     {
       "key": "USDKRW",
       "label": "💱 원/달러 환율",
       "yahooSymbol": "KRW=X",
-      "priceText": "1,325.18원",
-      "changePct": -0.24,
-      "subText": "전일 1,328.38원"
+      "priceText": "1,313.84원",
+      "changePct": -0.32,
+      "subText": "전일 1,318.08원"
     },
     {
       "key": "NDX",
       "label": "🇺🇸 나스닥 100",
       "yahooSymbol": "^NDX",
-      "priceText": "27,523.77",
-      "changePct": 1.69,
-      "subText": "전일 27,065.43"
+      "priceText": "26,895.39",
+      "changePct": -2.59,
+      "subText": "전일 27,611.00"
     },
     {
       "key": "SP500",
       "label": "🇺🇸 S&P 500",
       "yahooSymbol": "^GSPC",
-      "priceText": "7,404.20",
-      "changePct": 0.81,
-      "subText": "전일 7,344.73"
+      "priceText": "7,297.07",
+      "changePct": -1.47,
+      "subText": "전일 7,405.98"
     },
     {
       "key": "US10Y",
       "label": "📈 미 10년물 금리",
       "yahooSymbol": "^TNX",
-      "priceText": "5.05%",
-      "changePct": 2.66,
-      "subText": "전일 4.92%"
+      "priceText": "5.02%",
+      "changePct": -1.06,
+      "subText": "전일 5.08%"
     },
     {
       "key": "DXY",
       "label": "💵 달러 인덱스",
       "yahooSymbol": "DX-Y.NYB",
-      "priceText": "104.70",
-      "changePct": -0.02,
-      "subText": "전일 104.72"
+      "priceText": "104.99",
+      "changePct": 0.08,
+      "subText": "전일 104.90"
     }
   ]
 }
