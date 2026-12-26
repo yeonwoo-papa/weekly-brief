@@ -1,23 +1,19 @@
 """
-주간 주요국 금융·거시경제 일정 및 시장 영향 리포트 생성기 (MacroBrief Pro)
+주간 주요국 금융·거시경제 일정 및 시장 영향 웹앱 데이터 생성기 (MacroBrief Pro)
 --------------------------------------------------------------------------------
-- 실행 주기: 매주 월요일 오전 08:00 KST (GitHub Actions 크론 스케줄러 또는 --daemon 모드)
+- 실행 주기: 매주 월요일 새벽(04:23 KST 1차 / 07:13 KST 2차 백업, GitHub Actions 크론) 또는 --daemon 모드
 - 사용 모델: 무료 티어 호환 모델 순차 폴백 (gemini-3.8-flash -> gemini-3.6-flash -> gemini-3.5-flash-lite)
 - 주요 기능:
   1. 한국·미국·주요 선진국(유로존·영국·일본) 주간 금융·경제 일정 조회 (1차: Google Search Grounding, 2차: Google News RSS 폴백)
   2. 시장 컨센서스 및 주요 IB(Goldman Sachs, JPMorgan, Morgan Stanley, BofA, Citi 등) 예측치 수집
   3. 국내주식(KOSPI·업종·외국인 수급) 및 미국 관련 ETF(S&P500·나스닥·섹터·환노출/환헤지) 영향 분석
-  4. Markdown / HTML / PDF 리포트 자동 생성 (Playwright Chromium 활용) 및 텔레그램 요약·PDF 전송
-  5. 모바일 웹앱(index.html) 자동 동기화용 latest_report.json 생성 및 검증 로깅
+  4. 모바일 웹앱(index.html) 자동 동기화용 latest_report.json 생성, 중복 실행 스킵 및 검증 로깅
 
 사전 패키지 설치:
     pip install --upgrade -r requirements.txt
-    playwright install chromium
 
 환경 변수 설정 (.env 또는 GitHub Actions Secrets):
     GEMINI_API_KEY="발급받은_Google_AI_Studio_API_키"
-    TELEGRAM_BOT_TOKEN="텔레그램_봇_토큰"       # (선택) 설정 시 텔레그램으로 요약 및 PDF 전송
-    TELEGRAM_CHAT_ID="텔레그램_채팅_ID"         # (선택)
 """
 
 import argparse
@@ -28,7 +24,6 @@ from pathlib import Path
 import time
 import xml.etree.ElementTree as ET
 import requests
-import markdown
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -38,6 +33,7 @@ load_dotenv()
 # =====================================================================
 # 1. 기본 설정
 # =====================================================================
+KST = datetime.timezone(datetime.timedelta(hours=9))
 MODEL_CANDIDATES = [
     "gemini-3.8-flash",
     "gemini-3.6-flash",
@@ -45,18 +41,51 @@ MODEL_CANDIDATES = [
 ]
 MODEL_ID = MODEL_CANDIDATES[0]
 THINKING_LEVEL = "MEDIUM"  # 무료 티어 토큰/할당량 초과(429) 방지를 위해 MEDIUM 권장 ("LOW", "MEDIUM", "HIGH")
-OUTPUT_DIR = Path("./weekly_macro_reports")
+GEMINI_TIMEOUT_MS = 180_000  # API 단건 호출 최대 대기 시간 3분 (행/무한대기 방지)
+REPORT_JSON_PATH = Path("latest_report.json")
+
+
+def now_kst() -> datetime.datetime:
+    """한국 표준시(KST, UTC+9) 기준 현재 시각을 반환합니다."""
+    return datetime.datetime.now(KST)
 
 
 def get_week_date_range() -> tuple[str, str, str]:
-    """실행일 기준 이번 주 월요일~일요일 날짜 문자열을 반환합니다."""
-    today = datetime.date.today()
-    # 월요일(0) 기준으로 이번 주 시작일 계산 (일요일에 실행하더라도 돌아오는 주 또는 해당 주 계산)
+    """KST 실행일 기준 이번 주 월요일~일요일 날짜 문자열을 반환합니다."""
+    today = now_kst().date()
     monday = today - datetime.timedelta(days=today.weekday())
     sunday = monday + datetime.timedelta(days=6)
     week_label = f"{monday.strftime('%Y-%m-%d')} ~ {sunday.strftime('%Y-%m-%d')}"
     file_stamp = monday.strftime("%Y%m%d")
     return week_label, monday.strftime("%Y년 %m월 %d일"), file_stamp
+
+
+def is_current_week_already_synced(week_range: str) -> bool:
+    """이번 주 리포트가 이미 정상(syncStatus='ok') 생성되어 있는지 확인합니다."""
+    if not REPORT_JSON_PATH.exists():
+        return False
+    try:
+        data = json.loads(REPORT_JSON_PATH.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return False
+        events = data.get("events")
+        return (
+            data.get("weekLabel") == week_range
+            and data.get("syncStatus") == "ok"
+            and isinstance(events, list)
+            and len(events) > 0
+        )
+    except Exception as e:
+        print(f"[경고] 기존 {REPORT_JSON_PATH} 확인 중 예외 발생 ({e}) — 새로 생성을 진행합니다.")
+        return False
+
+
+def create_gemini_client(api_key: str) -> genai.Client:
+    """타임아웃이 적용된 Gemini API 클라이언트를 생성합니다."""
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
+    )
 
 
 def build_prompt(week_range: str) -> str:
@@ -103,12 +132,17 @@ def build_prompt(week_range: str) -> str:
 # =====================================================================
 # 2. Gemini API 호출 (Google Search Grounding + RSS 뉴스 폴백 지원)
 # =====================================================================
-
 def fetch_live_macro_rss(max_items: int = 25) -> str:
     """Google Search Grounding이 무료 티어에서 제한될 경우를 대비해 무료 RSS에서 최신 경제/시장 뉴스를 수집합니다."""
     feeds = [
-        ("미국/글로벌 증시", "https://news.google.com/rss/search?q=FOMC+OR+US+retail+sales+OR+Nvidia+earnings+OR+Goldman+Sachs+forecast&hl=en-US&gl=US&ceid=US:en"),
-        ("한국 금융/코스피", "https://news.google.com/rss/search?q=%ED%95%9C%EA%B5%AD%EC%9D%80%ED%96%89+%EA%B8%88%EB%A6%AC+OR+%EC%BD%94%EC%8A%A4%ED%94%BC+%EC%A0%84%EB%A7%9D+OR+%EA%B2%BD%EC%A0%9C%EC%A7%80%ED%91%9C+%EC%9D%BC%EC%A0%95&hl=ko&gl=KR&ceid=KR:ko"),
+        (
+            "미국/글로벌 증시",
+            "https://news.google.com/rss/search?q=FOMC+OR+US+retail+sales+OR+CPI+OR+PCE+OR+Goldman+Sachs+forecast&hl=en-US&gl=US&ceid=US:en",
+        ),
+        (
+            "한국 금융/코스피",
+            "https://news.google.com/rss/search?q=%ED%95%9C%EA%B5%AD%EC%9D%80%ED%96%89+%EA%B8%88%EB%A6%AC+OR+%EC%BD%94%EC%8A%A4%ED%94%BC+%EC%A0%84%EB%A7%9D+OR+%EA%B2%BD%EC%A0%9C%EC%A7%80%ED%91%9C+%EC%9D%BC%EC%A0%95&hl=ko&gl=KR&ceid=KR:ko",
+        ),
     ]
     lines: list[str] = []
     for label, url in feeds:
@@ -128,13 +162,14 @@ def fetch_live_macro_rss(max_items: int = 25) -> str:
             continue
     return "\n".join(lines)
 
+
 def generate_macro_report_markdown(week_range: str) -> str:
     """MODEL_CANDIDATES를 순차 호출하여 Google 검색(또는 RSS 폴백) 기반 마크다운 보고서를 생성합니다."""
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("GEMINI_API_KEY 환경변수가 설정되어 있지 않습니다.")
 
-    client = genai.Client(api_key=api_key)
+    client = create_gemini_client(api_key)
     prompt = build_prompt(week_range)
 
     global MODEL_ID
@@ -144,7 +179,7 @@ def generate_macro_report_markdown(week_range: str) -> str:
     # 1차 시도: Google Search Grounding 포함 호출
     for candidate_model in MODEL_CANDIDATES:
         try:
-            print(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {candidate_model} (Search 포함) 모델로 주간 리포트 생성 중...")
+            print(f"[{now_kst():%Y-%m-%d %H:%M:%S} KST] {candidate_model} (Search 포함) 모델로 주간 리포트 생성 중...")
             response = client.models.generate_content(
                 model=candidate_model,
                 contents=prompt,
@@ -170,7 +205,7 @@ def generate_macro_report_markdown(week_range: str) -> str:
         fallback_prompt = prompt + f"\n\n[참고용 최신 금융·거시경제 RSS 뉴스]\n{rss_context}"
         for candidate_model in MODEL_CANDIDATES:
             try:
-                print(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {candidate_model} (RSS 기반) 모델로 재시도 중...")
+                print(f"[{now_kst():%Y-%m-%d %H:%M:%S} KST] {candidate_model} (RSS 기반) 모델로 재시도 중...")
                 response = client.models.generate_content(
                     model=candidate_model,
                     contents=fallback_prompt,
@@ -225,112 +260,8 @@ def extract_grounding_links(response) -> list[tuple[str, str]]:
 
 
 # =====================================================================
-# 3. Markdown -> HTML 및 PDF 변환
+# 3. 주요 지수 스냅샷 및 모바일 웹앱 동기화 JSON 생성
 # =====================================================================
-HTML_TEMPLATE = """<!DOCTYPE html>
-<html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <title>주간 글로벌 금융 일정 및 시장 영향 보고서 ({week_range})</title>
-    <style>
-        @page {{
-            size: A4;
-            margin: 18mm 15mm 18mm 15mm;
-        }}
-        body {{
-            font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-            font-size: 10.5pt;
-            line-height: 1.6;
-            color: #1f2937;
-            margin: 0;
-            padding: 0;
-        }}
-        h1 {{
-            font-size: 18pt;
-            color: #0f172a;
-            border-bottom: 2px solid #1e3a8a;
-            padding-bottom: 8px;
-            margin-top: 0;
-        }}
-        h2 {{
-            font-size: 13.5pt;
-            color: #1e3a8a;
-            background-color: #f1f5f9;
-            padding: 6px 10px;
-            border-left: 4px solid #1e3a8a;
-            margin-top: 22px;
-            margin-bottom: 10px;
-            page-break-after: avoid;
-        }}
-        h3 {{
-            font-size: 11.5pt;
-            color: #0f172a;
-            margin-top: 16px;
-            margin-bottom: 6px;
-            page-break-after: avoid;
-        }}
-        table {{
-            width: 100%;
-            border-collapse: collapse;
-            margin: 12px 0 18px 0;
-            font-size: 9.5pt;
-        }}
-        th {{
-            background-color: #1e3a8a;
-            color: #ffffff;
-            font-weight: 600;
-            padding: 8px 10px;
-            border: 1px solid #cbd5e1;
-            text-align: left;
-        }}
-        td {{
-            padding: 7px 10px;
-            border: 1px solid #cbd5e1;
-            vertical-align: top;
-        }}
-        tr:nth-child(even) td {{
-            background-color: #f8fafc;
-        }}
-        ul, ol {{
-            margin-top: 4px;
-            margin-bottom: 10px;
-            padding-left: 20px;
-        }}
-        li {{
-            margin-bottom: 4px;
-        }}
-        a {{
-            color: #2563eb;
-            text-decoration: none;
-        }}
-        blockquote {{
-            border-left: 3px solid #94a3b8;
-            background: #f8fafc;
-            margin: 10px 0;
-            padding: 8px 12px;
-            color: #334155;
-        }}
-        .footer-meta {{
-            margin-top: 24px;
-            padding-top: 8px;
-            border-top: 1px solid #cbd5e1;
-            font-size: 8.5pt;
-            color: #64748b;
-            text-align: right;
-        }}
-    </style>
-</head>
-<body>
-    {body_html}
-    <div class="footer-meta">
-        Generated by {model_id} (Thinking: {thinking_level}) | 생성 시각: {generated_at}
-    </div>
-</body>
-</html>
-"""
-
-
-
 def fetch_market_quotes_snapshot() -> list[dict]:
     """Yahoo Finance 공개 API에서 주요 지수 6종(KOSPI, USD/KRW, 나스닥100, S&P500, 미10년물, DXY)의 최신 시세를 수집합니다."""
     symbols = [
@@ -375,17 +306,16 @@ def fetch_market_quotes_snapshot() -> list[dict]:
 
 def _write_fallback_sync_metadata(week_range: str, error_msg: str) -> None:
     """API 호출 또는 JSON 변환 실패 시에도 원인 파악을 위한 상태 메타데이터를 latest_report.json에 기록합니다."""
-    out_path = Path("latest_report.json")
-    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M KST")
+    now_str = now_kst().strftime("%Y-%m-%d %H:%M KST")
     existing_data: dict = {}
 
-    if out_path.exists():
+    if REPORT_JSON_PATH.exists():
         try:
-            loaded = json.loads(out_path.read_text(encoding="utf-8"))
+            loaded = json.loads(REPORT_JSON_PATH.read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
                 existing_data = loaded
         except Exception as e:
-            print(f"[경고] 기존 latest_report.json 파싱 실패 ({e})")
+            print(f"[경고] 기존 {REPORT_JSON_PATH} 파싱 실패 ({e})")
 
     existing_data.setdefault("weekLabel", week_range)
     existing_data.setdefault("updatedAt", now_str)
@@ -395,33 +325,33 @@ def _write_fallback_sync_metadata(week_range: str, error_msg: str) -> None:
     existing_data["lastAttemptAt"] = now_str
     existing_data["lastError"] = str(error_msg)[:500]
 
-    out_path.write_text(
+    REPORT_JSON_PATH.write_text(
         json.dumps(existing_data, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    file_size = out_path.stat().st_size if out_path.exists() else 0
+    file_size = REPORT_JSON_PATH.stat().st_size if REPORT_JSON_PATH.exists() else 0
     event_count = len(existing_data.get("events") or [])
     print(
-        f"[오류 기록] latest_report.json에 실패 상태 메타데이터 기록 완료 "
+        f"[오류 기록] {REPORT_JSON_PATH}에 실패 상태 메타데이터 기록 완료 "
         f"(파일 크기: {file_size:,} bytes, 유지된 이벤트: {event_count}개, 원인: {error_msg})"
     )
 
 
 def generate_web_sync_json(report_md: str, week_range: str) -> None:
     """생성된 마크다운 리포트를 모바일 웹앱(index.html) 동기화용 latest_report.json으로 변환 저장합니다."""
-    out_path = Path("latest_report.json")
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         err = "GEMINI_API_KEY 환경변수가 설정되지 않음"
-        print(f"[오류] {err} — latest_report.json 생성을 건너뜁니다.")
+        print(f"[오류] {err} — {REPORT_JSON_PATH} 생성을 건너뜁니다.")
         _write_fallback_sync_metadata(week_range, err)
-        return
+        raise ValueError(err)
 
-    client = genai.Client(api_key=api_key)
-    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M KST")
+    client = create_gemini_client(api_key)
+    now_str = now_kst().strftime("%Y-%m-%d %H:%M KST")
     schema_prompt = f"""
 아래 주간 금융 리포트 Markdown을 모바일 웹앱에서 바로 렌더링할 수 있는 순수 JSON 객체로 변환해 주세요.
 반드시 유효한 JSON만 출력하고 마크다운 코드블록(```json)은 쓰지 마세요.
+이번 주 주요 경제·금융 일정을 빠짐없이 정리하여 events 배열에 최소 4~7개 내외로 시간순 포함해 주세요.
 
 필수 JSON 구조:
 {{
@@ -475,7 +405,7 @@ def generate_web_sync_json(report_md: str, week_range: str) -> None:
     last_error = "알 수 없는 오류"
     for candidate_model in MODEL_CANDIDATES:
         try:
-            print(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {candidate_model} 모델로 latest_report.json 변환 요청 중...")
+            print(f"[{now_kst():%Y-%m-%d %H:%M:%S} KST] {candidate_model} 모델로 {REPORT_JSON_PATH} 변환 요청 중...")
             res = client.models.generate_content(
                 model=candidate_model,
                 contents=schema_prompt,
@@ -493,22 +423,24 @@ def generate_web_sync_json(report_md: str, week_range: str) -> None:
             data = json.loads(raw)
             events = data.get("events") if isinstance(data, dict) else None
             if isinstance(data, dict) and isinstance(events, list) and len(events) > 0:
-                data["weekLabel"] = data.get("weekLabel") or week_range
+                data["weekLabel"] = week_range
                 data["updatedAt"] = now_str
                 data["modelUsed"] = candidate_model
                 data["syncStatus"] = "ok"
+                data.pop("lastAttemptAt", None)
+                data.pop("lastError", None)
                 market_quotes = fetch_market_quotes_snapshot()
                 if market_quotes:
                     data["marketQuotes"] = market_quotes
 
-                out_path.write_text(
+                REPORT_JSON_PATH.write_text(
                     json.dumps(data, ensure_ascii=False, indent=2),
                     encoding="utf-8",
                 )
-                file_size = out_path.stat().st_size if out_path.exists() else 0
+                file_size = REPORT_JSON_PATH.stat().st_size if REPORT_JSON_PATH.exists() else 0
                 event_count = len(events)
                 print(
-                    f"[완료] 모바일 웹앱 동기화용 latest_report.json 저장 및 검증 완료 "
+                    f"[완료] 모바일 웹앱 동기화용 {REPORT_JSON_PATH} 저장 및 검증 완료 "
                     f"(파일 크기: {file_size:,} bytes, 이벤트 개수: {event_count}개, "
                     f"모델: {data['modelUsed']}, 업데이트 일시: {data['updatedAt']})"
                 )
@@ -521,98 +453,22 @@ def generate_web_sync_json(report_md: str, week_range: str) -> None:
             print(f"[안내] {candidate_model} JSON 변환 건너뜀 ({last_error})")
             time.sleep(1)
 
-    print(f"[오류] 모든 후보 모델에서 latest_report.json 변환에 실패했습니다. 마지막 원인: {last_error}")
+    print(f"[오류] 모든 후보 모델에서 {REPORT_JSON_PATH} 변환에 실패했습니다. 마지막 원인: {last_error}")
     _write_fallback_sync_metadata(week_range, last_error)
-
-def save_report_files(report_md: str, week_range: str, file_stamp: str) -> tuple[Path, Path, Path]:
-    """마크다운 텍스트를 .md, .html, .pdf 파일로 각각 저장합니다."""
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-    md_path = OUTPUT_DIR / f"weekly_macro_report_{file_stamp}.md"
-    html_path = OUTPUT_DIR / f"weekly_macro_report_{file_stamp}.html"
-    pdf_path = OUTPUT_DIR / f"weekly_macro_report_{file_stamp}.pdf"
-
-    # 1. Markdown 저장
-    md_path.write_text(report_md, encoding="utf-8")
-
-    # 2. HTML 변환 및 저장
-    body_html = markdown.markdown(
-        report_md,
-        extensions=["tables", "fenced_code", "nl2br", "sane_lists"],
-    )
-    full_html = HTML_TEMPLATE.format(
-        week_range=week_range,
-        body_html=body_html,
-        model_id=MODEL_ID,
-        thinking_level=THINKING_LEVEL,
-        generated_at=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S KST"),
-    )
-    html_path.write_text(full_html, encoding="utf-8")
-
-    # 3. Playwright (Chromium)를 이용한 PDF 렌더링
-    try:
-        from playwright.sync_api import sync_playwright
-
-        with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
-            page = browser.new_page()
-            page.set_content(full_html, wait_until="networkidle")
-            page.pdf(
-                path=str(pdf_path),
-                format="A4",
-                print_background=True,
-                margin={"top": "18mm", "bottom": "18mm", "left": "15mm", "right": "15mm"},
-            )
-            browser.close()
-        print(f"[완료] PDF 리포트 저장 완료: {pdf_path.resolve()}")
-    except Exception as e:
-        print(f"[안내] PDF 변환 중 예외 발생 ({e}). HTML 및 Markdown 파일은 정상 저장되었습니다: {html_path.resolve()}")
-
-    return md_path, html_path, pdf_path
+    raise RuntimeError(f"{REPORT_JSON_PATH} 변환 실패: {last_error}")
 
 
 # =====================================================================
-# 4. 텔레그램 알림 및 PDF 파일 전송 (선택 사항)
+# 4. 실행 엔트리포인트 및 스케줄러
 # =====================================================================
-def send_telegram_report(pdf_path: Path, week_range: str, report_md: str) -> None:
-    """TELEGRAM_BOT_TOKEN과 TELEGRAM_CHAT_ID가 설정된 경우 요약 메시지 및 PDF 파일을 전송합니다."""
-    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN")
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+def run_weekly_job(force: bool = False) -> None:
+    """1회 주간 리포트 웹 동기화 JSON 생성 작업을 수행합니다."""
+    week_range, _, _ = get_week_date_range()
 
-    if not bot_token or not chat_id:
+    if not force and is_current_week_already_synced(week_range):
+        print(f"[건너뜀] 이번 주({week_range}) 리포트가 이미 정상 동기화되어 있어 재실행을 생략합니다.")
         return
 
-    # 상단 요약 부분만 추출하여 메시지로 먼저 전송 (최대 1,000자)
-    preview_text = report_md[:1000] + ("\n...(상세 내용은 첨부 PDF 참조)" if len(report_md) > 1000 else "")
-    msg_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-    requests.post(
-        msg_url,
-        data={
-            "chat_id": chat_id,
-            "text": f"📊 [주간 주요국 금융 일정 및 시장 영향 리포트: {week_range}]\nModel: {MODEL_ID}\n\n{preview_text}",
-        },
-        timeout=30,
-    )
-
-    # 생성된 PDF 파일 첨부 전송
-    if pdf_path.exists():
-        doc_url = f"https://api.telegram.org/bot{bot_token}/sendDocument"
-        with pdf_path.open("rb") as f:
-            requests.post(
-                doc_url,
-                data={"chat_id": chat_id, "caption": f"📎 {week_range} 주간 금융 일정 상세 보고서 (PDF)"},
-                files={"document": (pdf_path.name, f, "application/pdf")},
-                timeout=60,
-            )
-        print("[완료] 텔레그램으로 리포트 요약 및 PDF 파일 전송을 완료했습니다.")
-
-
-# =====================================================================
-# 5. 실행 엔트리포인트 및 스케줄러
-# =====================================================================
-def run_weekly_job() -> None:
-    """1회 주간 리포트 생성 및 파일 저장/전송 작업을 수행합니다."""
-    week_range, _, file_stamp = get_week_date_range()
     try:
         report_md = generate_macro_report_markdown(week_range)
     except Exception as e:
@@ -620,30 +476,33 @@ def run_weekly_job() -> None:
         _write_fallback_sync_metadata(week_range, f"마크다운 리포트 생성 실패: {e}")
         raise
 
-    _, _, pdf_path = save_report_files(report_md, week_range, file_stamp)
     generate_web_sync_json(report_md, week_range)
-    send_telegram_report(pdf_path, week_range, report_md)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Gemini API 기반 주간 금융 리포트 및 웹앱 동기화 JSON 자동 생성기")
+    parser = argparse.ArgumentParser(description="Gemini API 기반 주간 금융 리포트 웹앱 동기화 JSON 자동 생성기")
     parser.add_argument(
         "--daemon",
         action="store_true",
-        help="상시 실행 모드로 전환하여 매주 월요일 08:00에 자동 실행합니다.",
+        help="상시 실행 모드로 전환하여 매주 월요일 04:30에 자동 실행합니다.",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="이번 주 데이터가 이미 존재하더라도 강제로 다시 생성합니다.",
     )
     args = parser.parse_args()
 
     if args.daemon:
         import schedule
 
-        schedule.every().monday.at("08:00").do(run_weekly_job)
-        print(f"[대기 중] 매주 월요일 08:00에 {MODEL_ID} 모델로 리포트를 생성합니다. (Ctrl+C로 종료)")
+        schedule.every().monday.at("04:30").do(run_weekly_job, force=args.force)
+        print(f"[대기 중] 매주 월요일 04:30에 {MODEL_ID} 모델로 웹 리포트 JSON을 생성합니다. (Ctrl+C로 종료)")
         while True:
             schedule.run_pending()
             time.sleep(30)
     else:
-        run_weekly_job()
+        run_weekly_job(force=args.force)
 
 
 if __name__ == "__main__":

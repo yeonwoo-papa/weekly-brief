@@ -1,6 +1,4 @@
 google-genai>=2.34.0
-markdown
-playwright
 requests
 python-dotenv
 schedule

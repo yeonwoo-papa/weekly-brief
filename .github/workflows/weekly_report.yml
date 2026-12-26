@@ -2,16 +2,23 @@ name: Weekly Macro Report & Web Sync
 
 on:
   schedule:
-    # 매주 월요일 오전 08:17 KST (정각 트래픽 혼잡 회피, UTC 일요일 23:17)
-    - cron: '17 23 * * 0'
+    # 1차 실행: 매주 월요일 04:23 KST (UTC 일요일 19:23 — 자정 혼잡 구간 회피)
+    - cron: '23 19 * * 0'
+    # 2차 백업: 매주 월요일 07:13 KST (UTC 일요일 22:13 — 1차 성공 시 자동 스킵)
+    - cron: '13 22 * * 0'
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: weekly-macro-report
+  cancel-in-progress: false
+
 jobs:
-  build-and-send-report:
+  sync-web-report:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -21,19 +28,20 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install Dependencies & Chromium
+      - name: Install Dependencies
         run: |
           pip install --upgrade -r requirements.txt
-          playwright install --with-deps chromium
 
-      - name: Generate Weekly PDF Report, Web JSON & Send Telegram
+      - name: Generate Weekly Macro Report JSON
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TZ: 'Asia/Seoul'
         run: |
-          python -u weekly_macro_report_argon.py
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -u weekly_macro_report_argon.py --force
+          else
+            python -u weekly_macro_report_argon.py
+          fi
 
       - name: Commit & Push latest_report.json for Mobile Web Sync
         run: |
@@ -41,6 +49,11 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add latest_report.json
-            git diff --staged --quiet || git commit -m "chore: update weekly macro report JSON"
-            git push
+            if ! git diff --staged --quiet; then
+              git commit -m "chore: update weekly macro report JSON"
+              git pull --rebase
+              git push
+            else
+              echo "No changes in latest_report.json — skipping commit & push."
+            fi
           fi

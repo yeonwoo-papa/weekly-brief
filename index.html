@@ -359,7 +359,7 @@
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
                     <h2 class="text-sm font-bold text-white">구글 플레이스토어 출시 & PC 꺼짐 자동화</h2>
                     <p class="text-xs text-slate-300 leading-relaxed">
-                        현재 모바일 앱 화면 그대로 **Google Play 스토어(`.aab`)**에 올릴 수 있는 패키징 설정과, PC를 켜두지 않아도 매주 월요일 08:00에 실행되는 **GitHub Actions 무서버 워크플로**입니다.
+                        현재 모바일 앱 화면 그대로 **Google Play 스토어(`.aab`)**에 올릴 수 있는 패키징 설정과, PC를 켜두지 않아도 매주 월요일 새벽(04:23 / 07:13 백업) 자동 실행되는 **GitHub Actions 무서버 워크플로**입니다.
                     </p>
 
                     <div class="grid grid-cols-1 gap-2 text-xs pt-1">
@@ -370,7 +370,7 @@
                             <span class="font-bold text-emerald-400">2단계 (.aab 빌드):</span> Bubblewrap CLI 또는 Capacitor로 스토어 등록용 `.aab` 생성
                         </div>
                         <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
-                            <span class="font-bold text-amber-400">3단계 (월요일 8시 자동실행):</span> GitHub Actions `.yml` 등록으로 PC 없이 매주 텔레그램 PDF 및 웹앱 자동 갱신
+                            <span class="font-bold text-amber-400">3단계 (월요일 새벽 자동실행):</span> GitHub Actions `.yml` 등록으로 PC 없이 매주 모바일 웹앱(`latest_report.json`) 자동 갱신
                         </div>
                     </div>
                 </div>
@@ -672,21 +672,28 @@
         // =====================================================================
         const CONFIG_TEMPLATES = {
             workflow: {
-                desc: 'PC를 켜두지 않아도 매주 월요일 오전 8시(KST)에 GitHub Actions 서버가 깨어나 PDF 리포트를 텔레그램으로 전송하고, latest_report.json을 저장소에 자동 커밋·푸시하여 모바일 웹앱을 동기화합니다.',
+                desc: 'PC를 켜두지 않아도 매주 월요일 새벽 04:23 KST(1차) · 07:13 KST(2차 백업)에 GitHub Actions 서버가 깨어나 latest_report.json을 저장소에 자동 커밋·푸시하여 모바일 웹앱을 동기화합니다. 1차 성공 시 2차는 자동 스킵됩니다.',
                 code: `name: Weekly Macro Report & Web Sync
 
 on:
   schedule:
-    # 매주 월요일 오전 08:00 KST (UTC 기준 일요일 23:00)
-    - cron: '0 23 * * 0'
+    # 1차 실행: 매주 월요일 04:23 KST (UTC 일요일 19:23 — 자정 혼잡 구간 회피)
+    - cron: '23 19 * * 0'
+    # 2차 백업: 매주 월요일 07:13 KST (UTC 일요일 22:13 — 1차 성공 시 자동 스킵)
+    - cron: '13 22 * * 0'
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: weekly-macro-report
+  cancel-in-progress: false
+
 jobs:
-  build-and-send-report:
+  sync-web-report:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -696,19 +703,20 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install Dependencies & Chromium
+      - name: Install Dependencies
         run: |
           pip install --upgrade -r requirements.txt
-          playwright install --with-deps chromium
 
-      - name: Generate Weekly PDF Report, Web JSON & Send Telegram
+      - name: Generate Weekly Macro Report JSON
         env:
           GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
-          TELEGRAM_BOT_TOKEN: \${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: \${{ secrets.TELEGRAM_CHAT_ID }}
           TZ: 'Asia/Seoul'
         run: |
-          python -u weekly_macro_report_argon.py
+          if [ "\${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -u weekly_macro_report_argon.py --force
+          else
+            python -u weekly_macro_report_argon.py
+          fi
 
       - name: Commit & Push latest_report.json for Mobile Web Sync
         run: |
@@ -716,8 +724,13 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add latest_report.json
-            git diff --staged --quiet || git commit -m "chore: update weekly macro report JSON [skip ci]"
-            git push
+            if ! git diff --staged --quiet; then
+              git commit -m "chore: update weekly macro report JSON"
+              git pull --rebase
+              git push
+            else
+              echo "No changes in latest_report.json — skipping commit & push."
+            fi
           fi`
             },
             manifest: {
@@ -1642,7 +1655,21 @@ npx cap open android`
             }
         }
 
+        let isSyncingReport = false;
+        let lastReportSyncAttemptAt = 0;
+        let lastSyncedUpdatedAt = null;
+        const REPORT_AUTO_SYNC_COOLDOWN_MS = 60 * 1000;
+
         async function syncLatestReportFromRepo(isManual = false) {
+            if (isSyncingReport) return;
+            const nowMs = Date.now();
+            if (!isManual && lastReportSyncAttemptAt > 0 && (nowMs - lastReportSyncAttemptAt) < REPORT_AUTO_SYNC_COOLDOWN_MS) {
+                return;
+            }
+
+            isSyncingReport = true;
+            lastReportSyncAttemptAt = nowMs;
+
             const syncBadge = document.getElementById('lblSyncStatusBadge');
             const refreshBtn = document.getElementById('btnRefreshSync');
             const refreshIcon = document.getElementById('icoRefreshSync');
@@ -1674,8 +1701,11 @@ npx cap open android`
                     renderLiveMarketStrip();
                 }
 
+                const previousUpdatedAt = lastSyncedUpdatedAt;
                 WEEKLY_EVENTS = data.events;
-                selectedEventId = WEEKLY_EVENTS[0].id || 'event-1';
+                if (!WEEKLY_EVENTS.some(ev => ev.id === selectedEventId)) {
+                    selectedEventId = WEEKLY_EVENTS[0].id || 'event-1';
+                }
 
                 const weekBadge = document.getElementById('lblHeroWeekBadge');
                 const headlineEl = document.getElementById('lblHeroHeadline');
@@ -1707,11 +1737,15 @@ npx cap open android`
                     syncBadge.className = 'text-[11px] font-semibold text-emerald-300 truncate';
                 }
 
+                lastSyncedUpdatedAt = data.updatedAt || null;
+
                 renderScheduleList();
                 renderScenarioView();
 
                 if (isManual) {
                     showToast(`최신 데이터 동기화 완료 (${data.updatedAt || '최신'})`);
+                } else if (previousUpdatedAt && data.updatedAt && previousUpdatedAt !== data.updatedAt) {
+                    showToast(`새 주간 리포트 자동 반영 완료 (${data.updatedAt})`);
                 }
             } catch (e) {
                 // Offline/local preview fallback uses built-in WEEKLY_EVENTS
@@ -1723,6 +1757,7 @@ npx cap open android`
                     showToast('latest_report.json 연동 실패 — 기본 내장 데이터를 표시합니다.');
                 }
             } finally {
+                isSyncingReport = false;
                 if (refreshBtn) refreshBtn.disabled = false;
                 if (refreshIcon) refreshIcon.classList.remove('animate-spin');
             }
@@ -1738,6 +1773,25 @@ npx cap open android`
             syncLatestReportFromRepo(false);
             fetchLiveMarketQuotes();
             setInterval(fetchLiveMarketQuotes, 4000);
+
+            // Auto re-sync weekly report when returning to mobile PWA/tab or staying open
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    syncLatestReportFromRepo(false);
+                    fetchLiveMarketQuotes();
+                }
+            });
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) {
+                    syncLatestReportFromRepo(false);
+                    fetchLiveMarketQuotes();
+                }
+            });
+            setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    syncLatestReportFromRepo(false);
+                }
+            }, 15 * 60 * 1000);
 
             // Market Carousel Swipe / Page Navigation & Position Edit Listeners
             const marketCarousel = document.getElementById('liveMarketCarousel');
